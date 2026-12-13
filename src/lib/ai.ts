@@ -96,3 +96,61 @@ export async function runAi(req: AiRequest): Promise<string> {
   if (!text) throw new Error("The assistant returned an empty response. Please try again.");
   return text;
 }
+
+export interface SeoKeywords {
+  primary: string[];
+  longTail: string[];
+  local: string[];
+  hashtags: string[];
+  contentIdeas: string[];
+}
+
+/**
+ * Builds supporting SEO keyword clusters for a company from its activity.
+ * Bilingual (Arabic + English) and returned as structured clusters the UI
+ * renders. Used by the SEO page.
+ */
+export async function generateSeoKeywords(companyName: string, industry: string): Promise<SeoKeywords> {
+  if (!isAiConfigured()) throw new Error("AI is not configured. Set ANTHROPIC_API_KEY in .env.");
+  if (!industry?.trim()) throw new Error("Describe the company's activity first.");
+
+  const system =
+    "You are an SEO strategist fluent in Arabic and English for the Gulf/MENA market. " +
+    "Given a company and its activity, produce supporting keywords. Include both Arabic and " +
+    "English terms where natural. Return ONLY a JSON object, no markdown, with these string arrays: " +
+    "primary (5-8 core search keywords), longTail (6-10 longer buyer-intent phrases), " +
+    "local (4-6 location/geo variants), hashtags (6-10 social hashtags with #), " +
+    "contentIdeas (5-8 post/blog ideas that target these keywords).";
+  const user = `Company: ${companyName}\nActivity: ${industry}`;
+
+  const response = await client().messages.create({
+    model: MODEL,
+    max_tokens: 1500,
+    system,
+    messages: [{ role: "user", content: user }],
+  });
+  const text = response.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim();
+
+  // Pull the JSON object out even if the model wrapped it in prose/fences.
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end <= start) throw new Error("The assistant returned an unexpected response. Please try again.");
+  let parsed: any;
+  try {
+    parsed = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    throw new Error("The assistant returned an unexpected response. Please try again.");
+  }
+  const arr = (v: any): string[] => (Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+  return {
+    primary: arr(parsed.primary),
+    longTail: arr(parsed.longTail),
+    local: arr(parsed.local),
+    hashtags: arr(parsed.hashtags),
+    contentIdeas: arr(parsed.contentIdeas),
+  };
+}
