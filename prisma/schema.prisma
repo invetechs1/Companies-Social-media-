@@ -48,6 +48,9 @@ model Organization {
   // Link-in-bio public page
   bioHeadline   String?
   bioLinks      BioLink[]
+  // SEO: the company's activity and AI-built supporting keywords
+  industry      String?  // free-text description of the business activity
+  seoKeywords   String?  // JSON of the last generated keyword clusters
   createdAt     DateTime        @default(now())
   memberships   Membership[]
   socialAccounts SocialAccount[]
