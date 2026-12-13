@@ -21,6 +21,7 @@ const DICT: Record<string, { en: string; ar: string }> = {
   "nav.media": { en: "Media library", ar: "الوسائط" },
   "nav.bio": { en: "Link in bio", ar: "رابط البايو" },
   "nav.analytics": { en: "Analytics", ar: "التحليلات" },
+  "nav.web": { en: "Website & Search", ar: "الموقع والبحث" },
   "nav.seo": { en: "SEO keywords", ar: "كلمات SEO" },
   "nav.reports": { en: "Report", ar: "التقرير" },
   "nav.team": { en: "Team", ar: "الفريق" },

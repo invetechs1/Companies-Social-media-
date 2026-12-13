@@ -51,6 +51,7 @@ model Organization {
   // SEO: the company's activity and AI-built supporting keywords
   industry      String?  // free-text description of the business activity
   seoKeywords   String?  // JSON of the last generated keyword clusters
+  webSource     WebSource?
   createdAt     DateTime        @default(now())
   memberships   Membership[]
   socialAccounts SocialAccount[]
@@ -182,4 +183,21 @@ model BioLink {
   url            String
   order          Int          @default(0)
   createdAt      DateTime     @default(now())
+}
+
+// Google Search Console + Analytics (GA4) connection, one per workspace.
+// Answers "how many searched for us" (Search Console) and "how many visited
+// the website" (GA4). Shares one Google OAuth token with both read scopes.
+model WebSource {
+  id                 String       @id @default(cuid())
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId     String       @unique
+  accessToken        String
+  refreshToken       String?
+  tokenExpiresAt     DateTime?
+  googleEmail        String?
+  searchConsoleSite  String?      // chosen GSC property, e.g. "https://azoom.com/"
+  ga4PropertyId      String?      // chosen GA4 numeric property id
+  status             String       @default("connected") // connected | error
+  createdAt          DateTime     @default(now())
 }
