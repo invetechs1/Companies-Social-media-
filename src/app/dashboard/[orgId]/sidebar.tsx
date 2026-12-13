@@ -17,6 +17,7 @@ const nav = [
   { href: "/media", key: "nav.media", icon: "🖼️" },
   { href: "/bio", key: "nav.bio", icon: "🔖" },
   { href: "/analytics", key: "nav.analytics", icon: "📈" },
+  { href: "/web", key: "nav.web", icon: "🌐" },
   { href: "/seo", key: "nav.seo", icon: "🔍" },
   { href: "/reports", key: "nav.reports", icon: "📑" },
   { href: "/team", key: "nav.team", icon: "👥" },
