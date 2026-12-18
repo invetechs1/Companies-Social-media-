@@ -2,39 +2,13 @@ import { prisma } from "./db";
 import { getProvider } from "./providers";
 import { APP_URL } from "./providers/types";
 import { addUtm } from "./utm";
+import { ensureFreshAccessToken, markIfAuthError } from "./tokens";
+
+export { ensureFreshAccessToken };
 
 /** Uploaded media is stored as a relative "/uploads/..." path; providers need an absolute, publicly-fetchable URL. */
 function toAbsoluteUrl(url: string): string {
   return /^https?:\/\//i.test(url) ? url : `${APP_URL}${url}`;
-}
-
-const REFRESH_BUFFER_MS = 5 * 60 * 1000;
-
-/** Refreshes an account's access token if the provider supports it and it's expired (or about to). */
-export async function ensureFreshAccessToken(account: {
-  id: string;
-  provider: string;
-  accessToken: string;
-  refreshToken: string | null;
-  tokenExpiresAt: Date | null;
-}): Promise<string> {
-  const provider = getProvider(account.provider);
-  if (!provider.refresh || !account.refreshToken) return account.accessToken;
-
-  const needsRefresh =
-    !account.tokenExpiresAt || account.tokenExpiresAt.getTime() - Date.now() < REFRESH_BUFFER_MS;
-  if (!needsRefresh) return account.accessToken;
-
-  const result = await provider.refresh(account.refreshToken);
-  await prisma.socialAccount.update({
-    where: { id: account.id },
-    data: {
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken ?? account.refreshToken,
-      tokenExpiresAt: result.tokenExpiresAt ?? null,
-    },
-  });
-  return result.accessToken;
 }
 
 /**
@@ -108,6 +82,7 @@ export async function publishPost(postId: string) {
       anySuccess = true;
     } catch (err: any) {
       anyFailure = true;
+      await markIfAuthError(target.socialAccountId, err);
       await prisma.postTarget.update({
         where: { id: target.id },
         data: { status: "failed", errorMessage: String(err?.message || err).slice(0, 1000) },

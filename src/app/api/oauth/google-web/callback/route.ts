@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { APP_URL } from "@/lib/providers/types";
+import { consumeOAuthState } from "@/lib/oauthState";
 import { listSearchConsoleSites } from "@/lib/webanalytics";
 
 /**
@@ -18,12 +19,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard?error=oauth_denied", APP_URL));
   }
 
-  const saved = await prisma.oAuthState.findUnique({ where: { state } });
-  if (!saved || saved.provider !== "google-web") {
-    return NextResponse.redirect(new URL("/dashboard?error=invalid_state", APP_URL));
+  const result = await consumeOAuthState(state, "google-web");
+  if (!result.saved) {
+    return NextResponse.redirect(new URL(`/dashboard?error=${result.error}`, APP_URL));
   }
-  await prisma.oAuthState.delete({ where: { state } });
-  const orgId = saved.organizationId;
+  const orgId = result.saved.organizationId;
 
   try {
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
@@ -63,9 +63,21 @@ export async function GET(req: NextRequest) {
       /* ignore — user can pick later */
     }
 
+    // A different Google account must not inherit the previous one's site/property.
+    const existing = await prisma.webSource.findUnique({ where: { organizationId: orgId } });
+    const sameAccount = !!existing?.googleEmail && existing.googleEmail === googleEmail;
+    const update = {
+      accessToken,
+      // Google may omit the refresh token on re-consent; keep ours for the same account.
+      refreshToken: refreshToken ?? (sameAccount ? existing!.refreshToken : null),
+      tokenExpiresAt,
+      googleEmail,
+      status: "connected",
+      ...(sameAccount ? {} : { searchConsoleSite, ga4PropertyId: null }),
+    };
     await prisma.webSource.upsert({
       where: { organizationId: orgId },
-      update: { accessToken, refreshToken, tokenExpiresAt, googleEmail, status: "connected" },
+      update,
       create: {
         organizationId: orgId,
         accessToken,

@@ -82,6 +82,7 @@ model SocialAccount {
   refreshToken   String?
   tokenExpiresAt DateTime?
   status         String       @default("connected") // connected | expired | error
+  refreshLockedAt DateTime? // held while one process rotates the refresh token
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
   targets        PostTarget[]
@@ -171,6 +172,7 @@ model OAuthState {
   provider     String
   organizationId String
   codeVerifier String?
+  userId       String? // who started the flow; only they may complete it
   createdAt    DateTime @default(now())
 }
 

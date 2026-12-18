@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: { provider: st
   const codeChallenge = crypto.createHash("sha256").update(codeVerifier).digest("base64url");
 
   await prisma.oAuthState.create({
-    data: { state, provider: params.provider, organizationId: orgId, codeVerifier },
+    data: { state, provider: params.provider, organizationId: orgId, codeVerifier, userId: session.userId },
   });
 
   return NextResponse.redirect(provider.getAuthUrl(state, codeChallenge));

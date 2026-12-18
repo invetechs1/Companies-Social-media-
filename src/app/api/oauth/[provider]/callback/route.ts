@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getProvider } from "@/lib/providers";
 import { APP_URL } from "@/lib/providers/types";
+import { consumeOAuthState } from "@/lib/oauthState";
 
 /**
  * GET /api/oauth/:provider/callback?code=...&state=...
@@ -14,11 +15,11 @@ export async function GET(req: NextRequest, { params }: { params: { provider: st
     return NextResponse.redirect(new URL("/dashboard?error=oauth_denied", APP_URL));
   }
 
-  const saved = await prisma.oAuthState.findUnique({ where: { state } });
-  if (!saved || saved.provider !== params.provider) {
-    return NextResponse.redirect(new URL("/dashboard?error=invalid_state", APP_URL));
+  const result = await consumeOAuthState(state, params.provider);
+  if (!result.saved) {
+    return NextResponse.redirect(new URL(`/dashboard?error=${result.error}`, APP_URL));
   }
-  await prisma.oAuthState.delete({ where: { state } });
+  const saved = result.saved;
 
   try {
     const provider = getProvider(params.provider);
@@ -37,9 +38,10 @@ export async function GET(req: NextRequest, { params }: { params: { provider: st
           displayName: acc.displayName,
           avatarUrl: acc.avatarUrl,
           accessToken: acc.accessToken,
-          refreshToken: acc.refreshToken,
-          tokenExpiresAt: acc.tokenExpiresAt,
+          refreshToken: acc.refreshToken ?? null,
+          tokenExpiresAt: acc.tokenExpiresAt ?? null,
           status: "connected",
+          refreshLockedAt: null,
         },
         create: {
           organizationId: saved.organizationId,
