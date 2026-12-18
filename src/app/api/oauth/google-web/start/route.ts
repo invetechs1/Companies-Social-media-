@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
 
   const state = crypto.randomBytes(24).toString("hex");
   await prisma.oAuthState.create({
-    data: { state, provider: "google-web", organizationId: orgId },
+    data: { state, provider: "google-web", organizationId: orgId, userId: session.userId },
   });
 
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");

@@ -8,6 +8,7 @@
  */
 import { publishDuePosts } from "../src/lib/publisher";
 import { syncAllMetrics } from "../src/lib/metrics";
+import { refreshIdleTokens } from "../src/lib/tokens";
 import { prisma } from "../src/lib/db";
 import { sendReportEmail, isMailConfigured } from "../src/lib/mail";
 
@@ -32,6 +33,15 @@ async function metricsTick() {
     console.log(`[worker] ${new Date().toISOString()} metrics synced:`, r);
   } catch (err) {
     console.error("[worker] metrics error:", err);
+  }
+}
+
+async function tokensTick() {
+  try {
+    const r = await refreshIdleTokens();
+    console.log(`[worker] ${new Date().toISOString()} tokens checked:`, r);
+  } catch (err) {
+    console.error("[worker] tokens error:", err);
   }
 }
 
@@ -62,6 +72,8 @@ console.log("[worker] Bassir Social Pro scheduler started (publish 60s · metric
 tick();
 metricsTick();
 reportsTick();
+tokensTick();
+setInterval(tokensTick, 6 * 60 * 60 * 1000);
 setInterval(tick, INTERVAL_MS);
 setInterval(metricsTick, METRICS_INTERVAL_MS);
 setInterval(reportsTick, REPORTS_INTERVAL_MS);

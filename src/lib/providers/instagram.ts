@@ -1,5 +1,6 @@
 import { ProviderAdapter, ProviderError, PublishInput, redirectUri } from "./types";
 import { isVideoUrl } from "./mediaType";
+import { longLivedUserToken } from "./meta";
 
 const GRAPH = "https://graph.facebook.com/v23.0";
 
@@ -35,10 +36,11 @@ export const instagramAdapter: ProviderAdapter = {
     );
     const tokenJson = await tokenRes.json();
     if (!tokenRes.ok) throw new ProviderError("instagram", JSON.stringify(tokenJson));
+    const userToken = await longLivedUserToken(GRAPH, tokenJson.access_token);
 
     // Find IG business accounts linked to the user's Pages
     const pagesRes = await fetch(
-      `${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,profile_picture_url}&access_token=${tokenJson.access_token}`
+      `${GRAPH}/me/accounts?fields=id,name,access_token,instagram_business_account{id,username,profile_picture_url}&access_token=${userToken}`
     );
     const pagesJson = await pagesRes.json();
     if (!pagesRes.ok) throw new ProviderError("instagram", JSON.stringify(pagesJson));

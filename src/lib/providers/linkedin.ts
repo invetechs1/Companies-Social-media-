@@ -96,11 +96,33 @@ export const linkedinAdapter: ProviderAdapter = {
         displayName: meJson.name,
         avatarUrl: meJson.picture,
         accessToken: tokenJson.access_token,
+        // Only sent to apps LinkedIn has approved for programmatic refresh.
+        refreshToken: tokenJson.refresh_token,
         tokenExpiresAt: tokenJson.expires_in
           ? new Date(Date.now() + tokenJson.expires_in * 1000)
           : undefined,
       },
     ];
+  },
+
+  async refresh(refreshToken: string) {
+    const res = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: refreshToken,
+        client_id: process.env.LINKEDIN_CLIENT_ID || "",
+        client_secret: process.env.LINKEDIN_CLIENT_SECRET || "",
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) throw new ProviderError("linkedin", JSON.stringify(json));
+    return {
+      accessToken: json.access_token,
+      refreshToken: json.refresh_token || refreshToken,
+      tokenExpiresAt: json.expires_in ? new Date(Date.now() + json.expires_in * 1000) : undefined,
+    };
   },
 
   async publish({ body, mediaUrls, account }: PublishInput) {

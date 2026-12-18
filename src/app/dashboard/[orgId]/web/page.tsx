@@ -16,6 +16,7 @@ type Ga4Data = {
 type Status = {
   configured: boolean;
   connected: boolean;
+  canManage?: boolean;
   googleEmail?: string | null;
   searchConsoleSite?: string | null;
   ga4PropertyId?: string | null;
@@ -137,7 +138,7 @@ export default function WebPage() {
               <span className="text-slate-500">Connected account:</span>{" "}
               <span className="font-medium">{data.googleEmail || "Google account"}</span>
             </div>
-            <div className="flex gap-2">
+            <div className={data.canManage ? "flex gap-2" : "hidden"}>
               <a href={connectUrl} className="btn-secondary !py-1 text-xs">Reconnect</a>
               <button onClick={disconnect} className="btn-secondary !py-1 text-xs text-red-600">
                 Disconnect
@@ -152,7 +153,7 @@ export default function WebPage() {
           )}
 
           {/* Site / property picker */}
-          <div className="card p-5 mt-4">
+          <div className={data.canManage ? "card p-5 mt-4" : "hidden"}>
             <h2 className="font-semibold text-sm">Which site &amp; property to report on</h2>
             <div className="grid sm:grid-cols-2 gap-4 mt-3">
               <div>

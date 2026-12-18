@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 import { getProvider } from "./providers";
-import { ensureFreshAccessToken } from "./publisher";
+import { ensureFreshAccessToken, markIfAuthError } from "./tokens";
 
 /**
  * Unified inbox: collects comments across a workspace's recently published
@@ -58,6 +58,7 @@ export async function fetchInbox(organizationId: string, limit = 10): Promise<In
       }
     } catch (err: any) {
       // A single post's comments failing shouldn't break the whole inbox.
+      await markIfAuthError(t.socialAccount.id, err);
       console.error(`[inbox] ${t.socialAccount.provider} ${t.externalPostId}:`, err?.message || err);
     }
   }

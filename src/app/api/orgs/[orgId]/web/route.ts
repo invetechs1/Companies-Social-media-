@@ -19,7 +19,10 @@ import {
  */
 export async function GET(_req: NextRequest, { params }: { params: { orgId: string } }) {
   return withAuth(async (session) => {
-    await requireOrgAccess(session.userId, params.orgId);
+    const membership = await requireOrgAccess(session.userId, params.orgId);
+    // The site list covers everything in the Google account (possibly other
+    // clients' domains), so only those who can change the selection see it.
+    const canManage = membership.role === "admin" || membership.role === "owner";
 
     const configured = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
     const source = await prisma.webSource.findUnique({ where: { organizationId: params.orgId } });
@@ -31,6 +34,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orgId: stri
     const base = {
       configured,
       connected: true,
+      canManage,
       googleEmail: source.googleEmail,
       searchConsoleSite: source.searchConsoleSite,
       ga4PropertyId: source.ga4PropertyId,
@@ -42,7 +46,7 @@ export async function GET(_req: NextRequest, { params }: { params: { orgId: stri
       // Available verified sites so the user can pick one.
       let sites: string[] = [];
       try {
-        sites = await listSearchConsoleSites(accessToken);
+        if (canManage) sites = await listSearchConsoleSites(accessToken);
       } catch {
         /* keep going — scope/permission may be limited */
       }

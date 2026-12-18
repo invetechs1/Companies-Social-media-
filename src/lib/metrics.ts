@@ -1,6 +1,6 @@
 import { prisma } from "./db";
 import { getProvider } from "./providers";
-import { ensureFreshAccessToken } from "./publisher";
+import { ensureFreshAccessToken, markIfAuthError } from "./tokens";
 
 /**
  * Pulls fresh audience & reach metrics from each connected account's platform
@@ -24,16 +24,17 @@ export async function syncAccountMetrics(accountId: string): Promise<boolean> {
   const provider = getProvider(account.provider);
   if (!provider.getMetrics) return false; // provider can't report metrics
 
-  const accessToken = await ensureFreshAccessToken(account);
   let metrics;
   try {
+    const accessToken = await ensureFreshAccessToken(account);
     metrics = await provider.getMetrics({ externalId: account.externalId, accessToken });
   } catch (err: any) {
-    // Mark the account so the UI can surface a reconnect prompt, but don't throw.
-    await prisma.socialAccount.update({
-      where: { id: account.id },
-      data: { status: "error" },
-    });
+    // Only a rejected credential asks for a reconnect. Rate limits, unpaid API
+    // credits etc. leave the connection as it is (and clear the old false "error").
+    const needsReconnect = await markIfAuthError(account.id, err);
+    if (!needsReconnect && account.status === "error") {
+      await prisma.socialAccount.update({ where: { id: account.id }, data: { status: "connected" } });
+    }
     console.error(`[metrics] ${account.provider}/${account.displayName}:`, err?.message || err);
     return false;
   }

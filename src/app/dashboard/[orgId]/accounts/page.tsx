@@ -10,6 +10,8 @@ type Account = {
   displayName: string;
   avatarUrl: string | null;
   status: string;
+  expiresInDays: number | null;
+  needsReconnect: boolean;
 };
 
 const ALL_PROVIDERS = ["facebook", "instagram", "twitter", "linkedin", "tiktok", "youtube"];
@@ -93,8 +95,13 @@ export default function AccountsPage() {
                         </div>
                       )}
                       <span className="flex-1 truncate">{a.displayName}</span>
-                      <span className={`badge ${a.status === "connected" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
-                        {a.status}
+                      {!a.needsReconnect && a.expiresInDays !== null && a.expiresInDays <= 10 && (
+                        <span className="badge bg-amber-100 text-amber-800">
+                          expires in {a.expiresInDays}d
+                        </span>
+                      )}
+                      <span className={`badge ${!a.needsReconnect && a.status === "connected" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}`}>
+                        {a.needsReconnect ? "reconnect needed" : a.status}
                       </span>
                       {canManage && (
                         <button onClick={() => disconnect(a.id)} className="text-xs text-slate-400 hover:text-red-600">

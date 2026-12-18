@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { withAuth, jsonError, requireOrgAccess } from "@/lib/api";
 import { generateSeoKeywords, isAiConfigured } from "@/lib/ai";
 
-const schema = z.object({ industry: z.string().min(2, "Describe the company's activity.") });
+const schema = z.object({ industry: z.string().min(2, "Describe the company's activity.").max(2000, "Keep the description under 2000 characters.") });
 
 /**
  * POST /api/orgs/:orgId/seo/keywords
@@ -12,7 +12,7 @@ const schema = z.object({ industry: z.string().min(2, "Describe the company's ac
  * stores them on the workspace (admins+). Gated by ANTHROPIC_API_KEY.
  */
 export async function POST(req: NextRequest, { params }: { params: { orgId: string } }) {
-  const raw = await req.json();
+  const raw = await req.json().catch(() => ({}));
   return withAuth(async (session) => {
     await requireOrgAccess(session.userId, params.orgId, "admin");
     if (!isAiConfigured())
