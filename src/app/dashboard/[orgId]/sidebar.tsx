@@ -6,6 +6,7 @@ import { t, Locale } from "@/lib/i18n";
 
 const nav = [
   { href: "", key: "nav.overview", icon: "📊" },
+  { href: "/agent", key: "nav.agent", icon: "🤖" },
   { href: "/activity", key: "nav.activity", icon: "📡" },
   { href: "/composer", key: "nav.composer", icon: "✍️" },
   { href: "/bulk", key: "nav.bulk", icon: "📤" },
@@ -13,8 +14,9 @@ const nav = [
   { href: "/posts", key: "nav.posts", icon: "📄" },
   { href: "/approvals", key: "nav.approvals", icon: "✅" },
   { href: "/inbox", key: "nav.inbox", icon: "💬" },
+  { href: "/replies", key: "nav.replies", icon: "↩️" },
   { href: "/accounts", key: "nav.accounts", icon: "🔗" },
-  { href: "/media", key: "nav.media", icon: "🖼️" },
+  { href: "/library", key: "nav.library", icon: "🗂️" },
   { href: "/bio", key: "nav.bio", icon: "🔖" },
   { href: "/analytics", key: "nav.analytics", icon: "📈" },
   { href: "/web", key: "nav.web", icon: "🌐" },
