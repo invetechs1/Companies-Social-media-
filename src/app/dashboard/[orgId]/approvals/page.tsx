@@ -7,6 +7,7 @@ import { PROVIDER_META, fmtDate } from "@/lib/ui";
 type Post = {
   id: string;
   body: string;
+  source?: string;
   scheduledAt: string | null;
   createdAt: string;
   author: { name: string };
@@ -48,6 +49,11 @@ export default function ApprovalsPage() {
         )}
         {posts.map((p) => (
           <div key={p.id} className="card p-5">
+            {p.source === "agent" && (
+              <span className="inline-block mb-2 text-xs font-medium bg-brand-50 text-brand-700 rounded px-2 py-0.5">
+                🤖 Prepared by AI agent
+              </span>
+            )}
             <p className="text-sm whitespace-pre-wrap">{p.body}</p>
             <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
               <span>by {p.author.name}</span>

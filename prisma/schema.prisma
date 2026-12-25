@@ -52,11 +52,18 @@ model Organization {
   industry      String?  // free-text description of the business activity
   seoKeywords   String?  // JSON of the last generated keyword clusters
   webSource     WebSource?
+  // AI social media agent (senior-SMM persona writing in Saudi dialect)
+  agentEnabled      Boolean @default(false) // run the daily agent on the schedule
+  agentPostsPerDay  Int     @default(2)     // how many draft posts to prepare per run
+  agentTone         String? // optional extra voice guidance for the writer
+  agentDialect      String  @default("saudi") // saudi | gulf | msa (default Saudi dialect)
+  agentLastRunAt    DateTime?
   createdAt     DateTime        @default(now())
   memberships   Membership[]
   socialAccounts SocialAccount[]
   posts         Post[]
   media         MediaAsset[]
+  replyDrafts   ReplyDraft[]
 }
 
 model Membership {
@@ -98,6 +105,7 @@ model Post {
   id             String       @id @default(cuid())
   body           String
   mediaUrls      String       @default("[]") // JSON array of media URLs
+  source         String       @default("human") // human | agent (AI social media agent)
   status         String       @default("draft") // draft | pending_approval | approved | scheduled | publishing | published | failed
   scheduledAt    DateTime?
   publishedAt    DateTime?
@@ -141,15 +149,45 @@ model ApprovalEvent {
   createdAt DateTime @default(now())
 }
 
+// The per-company content library. Holds uploaded images/videos AND
+// text-based "events" and "projects" the agent draws on to write posts.
+// For events/projects the file fields are optional (they can be text-only).
 model MediaAsset {
   id             String       @id @default(cuid())
-  url            String
-  fileName       String
-  mimeType       String
-  sizeBytes      Int
+  kind           String       @default("image") // image | video | event | project
+  title          String?      // label (required in UI for events/projects)
+  description    String?      // the story/brief the agent uses as context
+  eventDate      DateTime?    // for events/projects: when it happened / launches
+  url            String?      // optional for text-only events/projects
+  fileName       String?
+  mimeType       String?
+  sizeBytes      Int          @default(0)
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   organizationId String
   createdAt      DateTime     @default(now())
+}
+
+// A reply the agent drafted for a customer comment, awaiting the owner's
+// approval before it is posted back to the platform.
+model ReplyDraft {
+  id                String       @id @default(cuid())
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId    String
+  provider          String       // facebook | instagram
+  socialAccountId   String       // which connected account owns the comment
+  externalCommentId String       // the platform comment id being replied to
+  commentFrom       String       // who wrote the comment
+  commentText       String       // the comment itself
+  postId            String?      // internal Post id for context
+  suggestedReply    String       // the agent's drafted reply (editable)
+  status            String       @default("pending") // pending | approved | posted | rejected | skipped | failed
+  flagged           Boolean      @default(false) // blocked by the safety filter
+  flagReason        String?      // why it was skipped (e.g. political/sensitive)
+  errorMessage      String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([organizationId, externalCommentId])
 }
 
 // ---------- Analytics ----------
